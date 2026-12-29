@@ -85,6 +85,22 @@ describe('toNodeHandler', () => {
         expect(await body()).toContain('node face');
     });
 
+    it('serves a request whose target is in absolute-form', async () => {
+        const { factory } = testFactory();
+        const server = createServer(toNodeHandler(createMcpHandler(factory)));
+        const baseUrl = await listenOnRandomPort(server);
+        onTestFinished(() => void server.close());
+
+        const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
+        const headers = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' };
+        const request = httpRequest(baseUrl, { method: 'POST', path: new URL('/mcp', baseUrl).href, headers });
+        request.end(body);
+        const [response] = await once(request, 'response');
+        response.resume();
+
+        expect(response.statusCode).toBe(200);
+    });
+
     it('prefers a pre-parsed body over the request stream', async () => {
         const { factory } = testFactory();
         const node = toNodeHandler(createMcpHandler(factory));

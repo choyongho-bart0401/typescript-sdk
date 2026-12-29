@@ -82,6 +82,15 @@ describe('toWebRequest', () => {
         expect(await request.text()).toBe(raw);
     });
 
+    it('uses an absolute-form request target as the URL instead of prefixing the Host header', async () => {
+        const request = await toWebRequest(
+            nodeRequest({ method: 'GET', url: 'http://mcp.example.com:8080/mcp?a=1', headers: { host: 'localhost:3000' } })
+        );
+
+        expect(request.url).toBe('http://mcp.example.com:8080/mcp?a=1');
+        expect(request.headers.get('host')).toBe('localhost:3000');
+    });
+
     it('re-serializes a supplied parsedBody, rewrites the entity headers, and never touches the Node stream', async () => {
         // A non-ASCII character keeps the byte length and the string length
         // apart, so the rewritten content-length is provably the byte count.
